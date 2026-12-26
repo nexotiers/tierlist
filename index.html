@@ -1194,6 +1194,23 @@ body.side-open { overflow: hidden; }
   .tab-bar.more-right { -webkit-mask-image: linear-gradient(270deg, transparent, #000 48px); mask-image: linear-gradient(270deg, transparent, #000 48px); }
   .tab-bar.more-left.more-right { -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
 }
+
+/* ---------- Player search: fixed size, stays on screen ---------- */
+img[src*="Hardcore_Heart"] { image-rendering: pixelated; }
+#searchWrapper { width: 200px; flex-shrink: 0; }
+#searchWrapper .search-btn { width: 100%; }
+#searchWrapper.open .search-inline { flex: 1; width: 0; min-width: 0; }
+#searchPanel { box-sizing: border-box; left: 0; right: auto; width: 100%; min-width: 0; translate: var(--search-x, 0px) 0; }
+#searchResults { height: var(--search-h, 220px); max-height: none; }
+#searchResults > * { flex-shrink: 0; }
+#searchResults img { flex-shrink: 0; }
+#searchResults span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) {
+  #searchWrapper { width: 42px; min-height: 38px; position: relative; }
+  #searchWrapper.open .search-btn { position: absolute; right: 0; top: 0; width: min(230px, calc(100vw - 24px)); z-index: 80; translate: var(--search-x, 0px) 0; }
+  #searchPanel { left: auto; right: 0; width: min(230px, calc(100vw - 24px)); }
+  #searchInput { font-size: 16px; } /* smaller text makes iPhones zoom in on focus */
+}
 </style>
 </head>
 <body>
@@ -1367,7 +1384,7 @@ const imgStyle = b => b.key === "Overall" ? "image-rendering:auto;border-radius:
 
 const GH_RAW = "https://raw.githubusercontent.com/Toggelt/nexo-tiers/main/assets/";
 const MACE_ICON_URL = GH_RAW + "Invicon_Mace.png";
-const UHC_ICON_URL = GH_RAW + "ItemSprite_golden-apple.png";
+const UHC_ICON_URL = GH_RAW + "Ore_UI_-__Hardcore_Heart_.png";
 const SMP_ICON_URL = GH_RAW + "Invicon_Ender_Pearl.png";
 const MACE_KIT_IMG_URL = GH_RAW + "mace_kit.png";
 const UHC_KIT_IMG_URL = GH_RAW + "uhc_kit.png";
@@ -2848,7 +2865,20 @@ const searchPanel = document.getElementById("searchPanel");
 const searchInput = document.getElementById("searchInput");
 const searchResults = document.getElementById("searchResults");
 const searchWrapper = document.getElementById("searchWrapper");
-function openSearch() { searchWrapper.classList.add("open"); searchPanel.classList.add("active"); searchInput.value = ""; renderSearchResults(""); setTimeout(() => searchInput.focus(), 30); }
+// Nudges the open search back inside the screen and limits the list to the space below it
+function fitSearch() {
+  if (!searchWrapper.classList.contains("open")) return;
+  searchWrapper.style.setProperty("--search-x", "0px");
+  const r = searchPanel.getBoundingClientRect(), pad = 12, vw = document.documentElement.clientWidth;
+  const dx = r.left < pad ? pad - r.left : r.right > vw - pad ? vw - pad - r.right : 0;
+  searchWrapper.style.setProperty("--search-x", dx + "px");
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const top = searchResults.getBoundingClientRect().top;
+  searchWrapper.style.setProperty("--search-h", Math.max(90, Math.min(220, vh - top - 24)) + "px");
+}
+window.addEventListener("resize", fitSearch);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", fitSearch);
+function openSearch() { searchWrapper.classList.add("open"); searchPanel.classList.add("active"); searchInput.value = ""; renderSearchResults(""); fitSearch(); setTimeout(() => searchInput.focus(), 30); }
 function closeSearch() { searchWrapper.classList.remove("open"); searchPanel.classList.remove("active"); searchInput.blur(); }
 searchBtn.addEventListener("click", (e) => { e.stopPropagation(); if (!searchWrapper.classList.contains("open")) openSearch(); });
 searchInput.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSearch(); });
